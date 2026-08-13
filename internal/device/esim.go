@@ -33,6 +33,16 @@ const isdRAID = "A0000005591010FFFFFFFF8900000100"
 // state is never changed during discovery.
 const xesimISDRAID = "A0000005591010FFFFFFFF8900000177"
 
+// euiccTerminalCapabilities tells the eUICC that the terminal provides an
+// external LPA (LPAd). Some removable eUICCs, including BeeSIM cards, allow
+// SELECT ISD-R before this exchange but reject every subsequent ES10 data
+// object with 6A88. lpac sends the same command when its card transport is
+// connected, before opening the ISD-R logical channel.
+var euiccTerminalCapabilities = [...]byte{
+	0x80, 0xAA, 0x00, 0x00, 0x0A,
+	0xA9, 0x08, 0x81, 0x00, 0x82, 0x01, 0x01, 0x83, 0x01, 0x07,
+}
+
 // eSTK multi-SE products expose each eUICC storage through its own vendor
 // ISD-R AID. The standard GSMA AID aliases one of them, so probing only that
 // AID silently hides the second storage.
@@ -289,6 +299,12 @@ func (manager *Manager) openEuiccOnceAID(ctx context.Context, id, aidHex string)
 	if candidate.HardwareKind == pcsc.HardwareKind {
 		return manager.openPCSCEuiccOnceAID(ctx, id, candidate, aidHex)
 	}
+	// Announce LPAd support before every SELECT attempt. The command is safe and
+	// idempotent on cards which implement it. Keep it best-effort because older
+	// cards and modem firmware may reject TERMINAL CAPABILITY while still
+	// exposing a usable ISD-R; the following MANAGE CHANNEL / SELECT sequence
+	// remains the authoritative compatibility check.
+	_, _, _ = manager.csim(ctx, id, euiccTerminalCapabilities[:])
 	// MANAGE CHANNEL (open): 00 70 00 00 01 -> "<channel> 90 00". This EC20
 	// firmware requires the explicit one-byte expected length: Le=00 opens a
 	// channel but then rejects SELECT ISD-R at the AT+CSIM layer.
@@ -334,6 +350,10 @@ func (manager *Manager) openPCSCEuiccOnceAID(ctx context.Context, id string, can
 	if err != nil {
 		return nil, err
 	}
+	// Match the AT transport: removable eUICCs can require LPAd terminal
+	// capabilities before ISD-R accepts ES10 commands. As above, a legacy card's
+	// rejection is not fatal; SELECT below determines whether the AID is usable.
+	_, _, _ = session.Transmit(ctx, euiccTerminalCapabilities[:])
 	payload, sw, err := session.Transmit(ctx, []byte{0x00, 0x70, 0x00, 0x00, 0x01})
 	if err != nil || sw != 0x9000 || len(payload) != 1 {
 		session.Close()

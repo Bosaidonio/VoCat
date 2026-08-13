@@ -244,6 +244,72 @@ func TestTransientEuiccCMEClassification(t *testing.T) {
 	}
 }
 
+func terminalCapabilitiesStep() clientStep {
+	return clientStep{
+		command:  `AT+CSIM=30,"80AA00000AA9088100820101830107"`,
+		response: okResponse(`+CSIM: 4,"9000"`),
+	}
+}
+
+func TestOpenEuiccAnnouncesTerminalCapabilitiesBeforeSelectingISDR(t *testing.T) {
+	client := &transcriptClient{steps: []clientStep{
+		terminalCapabilitiesStep(),
+		{
+			command:  `AT+CSIM=10,"0070000001"`,
+			response: okResponse(`+CSIM: 6,"019000"`),
+		},
+		{
+			command:  fmt.Sprintf(`AT+CSIM=42,"01A4040010%s"`, isdRAID),
+			response: okResponse(`+CSIM: 4,"6121"`),
+		},
+		{
+			command:  `AT+CSIM=10,"81C0000021"`,
+			response: okResponse(`+CSIM: 4,"9000"`),
+		},
+		{
+			command:  `AT+CSIM=10,"0070800100"`,
+			response: okResponse(`+CSIM: 4,"9000"`),
+		},
+	}}
+	manager, id := newStartedTestManager(t, client)
+
+	channel, err := manager.openEuiccAID(context.Background(), id, isdRAID)
+	if err != nil {
+		t.Fatalf("open eUICC after terminal capability announcement: %v", err)
+	}
+	channel.close(context.Background())
+	client.assertDone(t)
+}
+
+func TestOpenEuiccContinuesWhenTerminalCapabilitiesAreUnsupported(t *testing.T) {
+	client := &transcriptClient{steps: []clientStep{
+		{
+			command:  `AT+CSIM=30,"80AA00000AA9088100820101830107"`,
+			response: okResponse(`+CSIM: 4,"6D00"`),
+		},
+		{
+			command:  `AT+CSIM=10,"0070000001"`,
+			response: okResponse(`+CSIM: 6,"019000"`),
+		},
+		{
+			command:  fmt.Sprintf(`AT+CSIM=42,"01A4040010%s"`, isdRAID),
+			response: okResponse(`+CSIM: 4,"9000"`),
+		},
+		{
+			command:  `AT+CSIM=10,"0070800100"`,
+			response: okResponse(`+CSIM: 4,"9000"`),
+		},
+	}}
+	manager, id := newStartedTestManager(t, client)
+
+	channel, err := manager.openEuiccAID(context.Background(), id, isdRAID)
+	if err != nil {
+		t.Fatalf("open legacy eUICC after unsupported terminal capability command: %v", err)
+	}
+	channel.close(context.Background())
+	client.assertDone(t)
+}
+
 func TestDiscoverEuiccAIDsFindsXeSIMAlternateISDR(t *testing.T) {
 	manageChannel := clientStep{
 		command:  `AT+CSIM=10,"0070000001"`,
@@ -262,14 +328,17 @@ func TestDiscoverEuiccAIDsFindsXeSIMAlternateISDR(t *testing.T) {
 
 	client := &transcriptClient{steps: []clientStep{
 		// No eSTK product applet on this card.
+		terminalCapabilitiesStep(),
 		manageChannel,
 		selectStep(estkProductAID, "6A82"),
 		closeChannel,
 		// XeSIM does not expose the standard GSMA ...0100 application.
+		terminalCapabilitiesStep(),
 		manageChannel,
 		selectStep(isdRAID, "6A82"),
 		closeChannel,
 		// Its dedicated ...0177 ISD-R is selectable.
+		terminalCapabilitiesStep(),
 		manageChannel,
 		selectStep(xesimISDRAID, "9000"),
 		closeChannel,
@@ -296,6 +365,7 @@ func TestEUICCChannelStuckWrapsTransientCME(t *testing.T) {
 
 func TestOpenEuiccRecoversOrphanedSingleLogicalChannel(t *testing.T) {
 	client := &transcriptClient{steps: []clientStep{
+		terminalCapabilitiesStep(),
 		{
 			command:  `AT+CSIM=10,"0070000001"`,
 			response: okResponse(`+CSIM: 6,"006A81"`),
@@ -304,6 +374,7 @@ func TestOpenEuiccRecoversOrphanedSingleLogicalChannel(t *testing.T) {
 			command:  `AT+CSIM=10,"0070800100"`,
 			response: okResponse(`+CSIM: 4,"9000"`),
 		},
+		terminalCapabilitiesStep(),
 		{
 			command:  `AT+CSIM=10,"0070000001"`,
 			response: okResponse(`+CSIM: 6,"019000"`),
