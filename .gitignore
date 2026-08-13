@@ -42,6 +42,9 @@ build/*.py
 *.md
 !README.md
 !MODIFICATIONS.md
+!AGENTS.md
+!.agents/skills/**/SKILL.md
+!.agents/skills/**/references/*.md
 !docs/**/*.md
 *.txt
 build/lists/
