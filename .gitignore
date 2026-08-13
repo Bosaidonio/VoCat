@@ -41,6 +41,7 @@ build/*.py
 # ---- Docs / scratch ----
 *.md
 !README.md
+!MODIFICATIONS.md
 !docs/**/*.md
 *.txt
 build/lists/
