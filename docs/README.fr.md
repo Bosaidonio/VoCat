@@ -149,14 +149,14 @@ Pour un hôte Linux qui doit découvrir chaque modem Quectel pris en charge conn
 continuer à voir les événements de branchement à chaud USB, exécutez Vocat en mode d'accès matériel :
 
 ```bash
-docker pull ghcr.io/mengmengcode/vocat:latest
+docker pull ghcr.io/bosaidonio/vocat:latest
 
 read -rsp "Admin password: " VOCAT_BOOTSTRAP_PASSWORD; echo
 printf '%s\n' "$VOCAT_BOOTSTRAP_PASSWORD" | docker run --rm -i \
   --user 0:0 \
   -v vocat-data:/opt/vocat/data \
   --entrypoint /opt/vocat/bin/vocat \
-  ghcr.io/mengmengcode/vocat:latest bootstrap-admin
+  ghcr.io/bosaidonio/vocat:latest bootstrap-admin
 unset VOCAT_BOOTSTRAP_PASSWORD
 
 docker run -d \
@@ -168,7 +168,7 @@ docker run -d \
   -v vocat-data:/opt/vocat/data \
   -v /dev:/dev \
   -v /sys:/sys:ro \
-  ghcr.io/mengmengcode/vocat:latest
+  ghcr.io/bosaidonio/vocat:latest
 ```
 
 Ouvrez `http://<adresse-du-serveur>:7575` après le démarrage du conteneur. Le réseau de l'hôte
@@ -237,7 +237,7 @@ L'updater télécharge le binaire correspondant à l'architecture Linux actuelle
 Pour les installations Docker :
 
 ```bash
-docker pull ghcr.io/mengmengcode/vocat:latest
+docker pull ghcr.io/bosaidonio/vocat:latest
 ```
 
 Recréez le conteneur après avoir tiré la nouvelle image.
