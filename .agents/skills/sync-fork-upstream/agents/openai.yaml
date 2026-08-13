@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sync Fork Upstream"
+  short_description: "Audit and safely merge upstream fork changes"
+  default_prompt: "Use $sync-fork-upstream to audit and synchronize this fork with its upstream repository."
+policy:
+  allow_implicit_invocation: false

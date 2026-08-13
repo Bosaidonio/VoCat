@@ -9,3 +9,8 @@ This repository is a maintained fork of [MengMengCode/VoCat](https://github.com/
 - Change the default installer and self-update repository from `MengMengCode/VoCat` to `Bosaidonio/VoCat` so binaries published by this fork remain on the fork's release channel.
 
 The eUICC change does not remove or disable licensing, geographic, SIM/eSIM eligibility, device-count, authorization-expiration, integrity, or other anti-abuse controls.
+
+## 2026-08-14 — Fork synchronization governance
+
+- Add repository-level maintenance instructions that require non-destructive, reviewable upstream synchronization while deriving protected fork behavior dynamically from Git history, tests, and this modification ledger.
+- Add the reusable `sync-fork-upstream` repository skill with divergence analysis, temporary merge simulation, semantic review guidance, validation gates, and tag-collision safeguards.
